@@ -1,0 +1,313 @@
+﻿<Window x:Class="KnezikCZControlCenter.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KnezikCZ Control Center"
+        Height="1000"
+        Width="1200"
+        MinHeight="850"
+        MinWidth="950"
+        WindowStartupLocation="CenterScreen"
+        Background="#0B1018">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="340"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- HLAVIČKA -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,22">
+                <TextBlock Text="KnezikCZ Control Center"
+                           Foreground="White"
+                           FontSize="28"
+                           FontWeight="Bold"/>
+
+                <TextBlock Text="Systémový monitor"
+                           Foreground="#8996A8"
+                           FontSize="14"
+                           Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <!-- SYSTÉMOVÉ KARTY -->
+            <UniformGrid Grid.Row="1"
+                         Columns="2"
+                         Rows="2">
+
+                <!-- CPU -->
+                <Border Background="#151F2D"
+                        CornerRadius="16"
+                        Padding="18"
+                        Margin="0,0,10,10">
+                    <StackPanel>
+                        <TextBlock Text="PROCESOR"
+                                   Foreground="#8996A8"
+                                   FontSize="13"/>
+
+                        <TextBlock x:Name="CpuInfo"
+                                   Text="Načítání procesoru..."
+                                   Foreground="White"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Margin="0,10,0,5"/>
+
+                        <TextBlock x:Name="CpuUsage"
+                                   Text="0 %"
+                                   Foreground="#55B9FF"
+                                   FontSize="26"
+                                   FontWeight="Bold"/>
+
+                        <Canvas x:Name="CpuChart"
+                                Height="65"
+                                Margin="0,8,0,0"
+                                ClipToBounds="True"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- RAM -->
+                <Border Background="#151F2D"
+                        CornerRadius="16"
+                        Padding="18"
+                        Margin="10,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="OPERAČNÍ PAMĚŤ"
+                                   Foreground="#8996A8"
+                                   FontSize="13"/>
+
+                        <TextBlock x:Name="RamInfo"
+                                   Text="Načítání paměti..."
+                                   Foreground="White"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Margin="0,10,0,5"/>
+
+                        <TextBlock x:Name="RamDetail"
+                                   Text="0 GB / 0 GB"
+                                   Foreground="#55B9FF"
+                                   FontSize="19"/>
+
+                        <Canvas x:Name="RamChart"
+                                Height="65"
+                                Margin="0,8,0,0"
+                                ClipToBounds="True"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- DISK -->
+                <Border Background="#151F2D"
+                        CornerRadius="16"
+                        Padding="18"
+                        Margin="0,10,10,0">
+                    <StackPanel>
+                        <TextBlock Text="DISK"
+                                   Foreground="#8996A8"
+                                   FontSize="13"/>
+
+                        <TextBlock x:Name="DiskInfo"
+                                   Text="Načítání disku..."
+                                   Foreground="White"
+                                   FontSize="21"
+                                   FontWeight="SemiBold"
+                                   Margin="0,10,0,5"/>
+
+                        <TextBlock x:Name="DiskDetail"
+                                   Text="Informace o disku"
+                                   Foreground="#55B9FF"
+                                   FontSize="14"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- SÍŤ -->
+                <Border Background="#151F2D"
+                        CornerRadius="16"
+                        Padding="18"
+                        Margin="10,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="SÍŤOVÝ PROVOZ"
+                                   Foreground="#8996A8"
+                                   FontSize="13"/>
+
+                        <TextBlock x:Name="NetworkInfo"
+                                   Text="Připojeno"
+                                   Foreground="White"
+                                   FontSize="20"
+                                   Margin="0,8,0,4"/>
+
+                        <TextBlock x:Name="NetworkDetail"
+                                   Text="Načítání adaptéru..."
+                                   Foreground="#55B9FF"
+                                   FontSize="12"/>
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="DOWNLOAD"
+                                           Foreground="#8996A8"
+                                           FontSize="10"/>
+
+                                <TextBlock x:Name="DownloadInfo"
+                                           Text="0 MB/s"
+                                           Foreground="#55B9FF"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="UPLOAD"
+                                           Foreground="#8996A8"
+                                           FontSize="10"/>
+
+                                <TextBlock x:Name="UploadInfo"
+                                           Text="0 MB/s"
+                                           Foreground="#55B9FF"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Canvas x:Name="NetworkChart"
+                                Height="40"
+                                Margin="0,5,0,0"
+                                ClipToBounds="True"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- SPRÁVCE PROCESŮ -->
+            <Border Grid.Row="2"
+                    Background="#151F2D"
+                    CornerRadius="16"
+                    Padding="20"
+                    Margin="0,20,0,0">
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="240"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="SPRÁVCE PROCESŮ"
+                                       Foreground="White"
+                                       FontSize="20"
+                                       FontWeight="Bold"/>
+
+                            <TextBlock x:Name="ProcessCountInfo"
+                                       Text="Načítání procesů..."
+                                       Foreground="#8996A8"
+                                       FontSize="12"
+                                       Margin="0,5,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1"
+                                Content="Obnovit"
+                                Width="110"
+                                Height="34"
+                                Background="#24384E"
+                                Foreground="White"
+                                BorderThickness="0"
+                                Click="RefreshProcessesButton_Click"/>
+                    </Grid>
+
+                    <TextBlock Grid.Row="1"
+                               Text="Vyber proces v seznamu a můžeš ho ukončit."
+                               Foreground="#8996A8"
+                               FontSize="12"
+                               Margin="0,15,0,10"/>
+
+                    <Grid Grid.Row="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <DataGrid x:Name="ProcessDataGrid"
+                                  Grid.Row="0"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  SelectionMode="Single"
+                                  SelectionUnit="FullRow"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  CanUserReorderColumns="False"
+                                  Background="#101925"
+                                  Foreground="White"
+                                  BorderThickness="0"
+                                  RowBackground="#172333"
+                                  AlternatingRowBackground="#1C2A3B"
+                                  GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#26384B"
+                                  HeadersVisibility="Column"
+                                  FontSize="13">
+
+                            <DataGrid.ColumnHeaderStyle>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="Background"
+                                            Value="#24384E"/>
+                                    <Setter Property="Foreground"
+                                            Value="White"/>
+                                    <Setter Property="Padding"
+                                            Value="10"/>
+                                    <Setter Property="BorderThickness"
+                                            Value="0"/>
+                                </Style>
+                            </DataGrid.ColumnHeaderStyle>
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="NÁZEV PROCESU"
+                                                    Binding="{Binding Name}"
+                                                    Width="*"/>
+
+                                <DataGridTextColumn Header="ID"
+                                                    Binding="{Binding Id}"
+                                                    Width="90"/>
+
+                                <DataGridTextColumn Header="RAM (MB)"
+                                                    Binding="{Binding MemoryMb, StringFormat=F1}"
+                                                    Width="110"/>
+
+                                <DataGridTextColumn Header="CPU (%)"
+                                                    Binding="{Binding CpuPercent, StringFormat=F1}"
+                                                    Width="110"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <Button x:Name="EndProcessButton"
+                                Grid.Row="1"
+                                Content="Ukončit vybraný proces"
+                                Width="210"
+                                Height="38"
+                                HorizontalAlignment="Right"
+                                Margin="0,12,0,0"
+                                Background="#9D3545"
+                                Foreground="White"
+                                BorderThickness="0"
+                                FontWeight="SemiBold"
+                                Click="EndProcessButton_Click"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- PATIČKA -->
+            <TextBlock Grid.Row="3"
+                       Text="KnezikCZ Control Center • Verze 1.3"
+                       Foreground="#8996A8"
+                       FontSize="12"
+                       HorizontalAlignment="Center"
+                       Margin="0,18,0,0"/>
+        </Grid>
+    </ScrollViewer>
+</Window>
