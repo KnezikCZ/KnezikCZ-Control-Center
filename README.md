@@ -15,7 +15,8 @@ KnezikCZ Control Center is a Windows desktop application designed to provide an 
 
 ## Screenshots
 
-Screenshots coming soon.
+<img width="1186" height="993" alt="image" src="https://github.com/user-attachments/assets/94857055-0f5c-402b-a9eb-98228024f1b0" />
+
 
 ## Language
 
