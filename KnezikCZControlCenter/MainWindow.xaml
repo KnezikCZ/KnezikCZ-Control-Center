@@ -2,14 +2,70 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="KnezikCZ Control Center"
-        Height="1000"
-        Width="1200"
+        Height="1100"
+        Width="1350"
         MinHeight="850"
-        MinWidth="950"
+        MinWidth="1100"
         WindowStartupLocation="CenterScreen"
         Background="#0B1018">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <Window.Resources>
+        <!-- VLASTNÍ VZHLED TLAČÍTEK -->
+        <Style TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#24384E"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="ButtonBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder"
+                                        Property="Opacity"
+                                        Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder"
+                                        Property="Opacity"
+                                        Value="0.65"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder"
+                                        Property="Opacity"
+                                        Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- VZHLED HLAVIČEK TABULEK -->
+        <Style x:Key="DarkDataGridHeader"
+               TargetType="{x:Type DataGridColumnHeader}">
+            <Setter Property="Background" Value="#24384E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+
         <Grid Margin="24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -179,63 +235,65 @@
                 </Border>
             </UniformGrid>
 
-            <!-- SPRÁVCE PROCESŮ -->
-            <Border Grid.Row="2"
-                    Background="#151F2D"
-                    CornerRadius="16"
-                    Padding="20"
-                    Margin="0,20,0,0">
+            <!-- OBA SPRÁVCI VEDLE SEBE -->
+            <Grid Grid.Row="2" Margin="0,20,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
 
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="240"/>
-                    </Grid.RowDefinitions>
+                <!-- SPRÁVCE PROCESŮ -->
+                <Border Grid.Column="0"
+                        Background="#151F2D"
+                        CornerRadius="16"
+                        Padding="16"
+                        Margin="0,0,8,0"
+                        MinHeight="360">
 
-                    <Grid Grid.Row="0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel>
-                            <TextBlock Text="SPRÁVCE PROCESŮ"
-                                       Foreground="White"
-                                       FontSize="20"
-                                       FontWeight="Bold"/>
-
-                            <TextBlock x:Name="ProcessCountInfo"
-                                       Text="Načítání procesů..."
-                                       Foreground="#8996A8"
-                                       FontSize="12"
-                                       Margin="0,5,0,0"/>
-                        </StackPanel>
-
-                        <Button Grid.Column="1"
-                                Content="Obnovit"
-                                Width="110"
-                                Height="34"
-                                Background="#24384E"
-                                Foreground="White"
-                                BorderThickness="0"
-                                Click="RefreshProcessesButton_Click"/>
-                    </Grid>
-
-                    <TextBlock Grid.Row="1"
-                               Text="Vyber proces v seznamu a můžeš ho ukončit."
-                               Foreground="#8996A8"
-                               FontSize="12"
-                               Margin="0,15,0,10"/>
-
-                    <Grid Grid.Row="2">
+                    <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="SPRÁVCE PROCESŮ"
+                                           Foreground="White"
+                                           FontSize="18"
+                                           FontWeight="Bold"/>
+
+                                <TextBlock x:Name="ProcessCountInfo"
+                                           Text="Načítání procesů..."
+                                           Foreground="#8996A8"
+                                           FontSize="12"
+                                           Margin="0,5,0,0"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Content="Obnovit"
+                                    Width="90"
+                                    Height="34"
+                                    Background="#24384E"
+                                    Click="RefreshProcessesButton_Click"/>
+                        </Grid>
+
+                        <TextBlock Grid.Row="1"
+                                   Text="Vyber proces v seznamu a můžeš ho ukončit."
+                                   Foreground="#8996A8"
+                                   FontSize="11"
+                                   Margin="0,12,0,10"/>
+
                         <DataGrid x:Name="ProcessDataGrid"
-                                  Grid.Row="0"
+                                  MaxHeight="280"
+                                  Grid.Row="2"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
                                   SelectionMode="Single"
@@ -251,59 +309,157 @@
                                   GridLinesVisibility="Horizontal"
                                   HorizontalGridLinesBrush="#26384B"
                                   HeadersVisibility="Column"
-                                  FontSize="13">
+                                  FontSize="12">
 
                             <DataGrid.ColumnHeaderStyle>
-                                <Style TargetType="DataGridColumnHeader">
-                                    <Setter Property="Background"
-                                            Value="#24384E"/>
-                                    <Setter Property="Foreground"
-                                            Value="White"/>
-                                    <Setter Property="Padding"
-                                            Value="10"/>
-                                    <Setter Property="BorderThickness"
-                                            Value="0"/>
-                                </Style>
+                                <StaticResource ResourceKey="DarkDataGridHeader"/>
                             </DataGrid.ColumnHeaderStyle>
 
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="NÁZEV PROCESU"
+                                <DataGridTextColumn Header="PROCES"
                                                     Binding="{Binding Name}"
                                                     Width="*"/>
 
                                 <DataGridTextColumn Header="ID"
                                                     Binding="{Binding Id}"
-                                                    Width="90"/>
+                                                    Width="55"/>
 
-                                <DataGridTextColumn Header="RAM (MB)"
+                                <DataGridTextColumn Header="RAM"
                                                     Binding="{Binding MemoryMb, StringFormat=F1}"
-                                                    Width="110"/>
+                                                    Width="70"/>
 
-                                <DataGridTextColumn Header="CPU (%)"
+                                <DataGridTextColumn Header="CPU"
                                                     Binding="{Binding CpuPercent, StringFormat=F1}"
-                                                    Width="110"/>
+                                                    Width="65"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
                         <Button x:Name="EndProcessButton"
-                                Grid.Row="1"
+                                Grid.Row="3"
                                 Content="Ukončit vybraný proces"
-                                Width="210"
-                                Height="38"
+                                Width="200"
+                                Height="36"
                                 HorizontalAlignment="Right"
                                 Margin="0,12,0,0"
                                 Background="#9D3545"
-                                Foreground="White"
-                                BorderThickness="0"
-                                FontWeight="SemiBold"
                                 Click="EndProcessButton_Click"/>
                     </Grid>
-                </Grid>
-            </Border>
+                </Border>
+
+                <!-- SPRÁVCE AUTOMATICKÉHO SPUŠTĚNÍ -->
+                <Border Grid.Column="1"
+                        Background="#151F2D"
+                        CornerRadius="16"
+                        Padding="16"
+                        Margin="8,0,0,0"
+                        MinHeight="360">
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="AUTOMATICKÉ SPUŠTĚNÍ"
+                                           Foreground="White"
+                                           FontSize="18"
+                                           FontWeight="Bold"/>
+
+                                <TextBlock x:Name="StartupCountInfo"
+                                           Text="Připraveno k načtení"
+                                           Foreground="#8996A8"
+                                           FontSize="12"
+                                           Margin="0,5,0,0"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Content="Obnovit"
+                                    Width="90"
+                                    Height="34"
+                                    Background="#24384E"
+                                    Click="RefreshStartupButton_Click"/>
+                        </Grid>
+
+                        <TextBlock Grid.Row="1"
+                                   Text="Programy spouštěné automaticky při přihlášení."
+                                   Foreground="#8996A8"
+                                   FontSize="11"
+                                   Margin="0,12,0,10"/>
+
+                        <DataGrid x:Name="StartupDataGrid"
+                                  Grid.Row="2"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  SelectionMode="Single"
+                                  SelectionUnit="FullRow"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  CanUserReorderColumns="False"
+                                  Background="#101925"
+                                  Foreground="White"
+                                  BorderThickness="0"
+                                  RowBackground="#172333"
+                                  AlternatingRowBackground="#1C2A3B"
+                                  GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#26384B"
+                                  HeadersVisibility="Column"
+                                  FontSize="12">
+
+                            <DataGrid.ColumnHeaderStyle>
+                                <StaticResource ResourceKey="DarkDataGridHeader"/>
+                            </DataGrid.ColumnHeaderStyle>
+
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="PROGRAM"
+                                                    Binding="{Binding Name}"
+                                                    Width="*"/>
+
+                                <DataGridTextColumn Header="UMÍSTĚNÍ"
+                                                    Binding="{Binding Location}"
+                                                    Width="*"/>
+
+                                <DataGridTextColumn Header="STAV"
+                                                    Binding="{Binding Status}"
+                                                    Width="75"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Grid.Row="3"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,12,0,0">
+
+                            <Button x:Name="EnableStartupButton"
+                                    Content="Povolit"
+                                    Width="95"
+                                    Height="36"
+                                    Margin="0,0,8,0"
+                                    Background="#247A58"
+                                    Click="EnableStartupButton_Click"/>
+
+                            <Button x:Name="DisableStartupButton"
+                                    Content="Zakázat"
+                                    Width="95"
+                                    Height="36"
+                                    Background="#9D3545"
+                                    Click="DisableStartupButton_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
 
             <!-- PATIČKA -->
             <TextBlock Grid.Row="3"
-                       Text="KnezikCZ Control Center • Verze 1.3"
+                       Text="KnezikCZ Control Center • Verze 1.4"
                        Foreground="#8996A8"
                        FontSize="12"
                        HorizontalAlignment="Center"
