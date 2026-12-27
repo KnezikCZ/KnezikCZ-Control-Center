@@ -12,6 +12,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 namespace KnezikCZControlCenter
 {
@@ -29,6 +30,7 @@ namespace KnezikCZControlCenter
         private readonly Queue<double> uploadHistory = new();
 
         private const int HistoryLength = 60;
+        private const string CurrentVersion = "1.4";
 
         private NetworkInterface? activeNetworkAdapter;
         private long previousReceivedBytes;
@@ -39,23 +41,19 @@ namespace KnezikCZControlCenter
         private bool processUpdateRunning;
         private int processUpdateCounter;
 
-        private readonly Dictionary<int, (TimeSpan CpuTime, long Timestamp)>
+        private readonly Dictionary<int, ProcessCpuSample>
             processCpuHistory = new();
 
         private const int ProcessUpdateInterval = 3;
 
+        private const string DisabledStartupPath =
+            @"Software\KnezikCZ\ControlCenter\DisabledStartup";
+
         private static readonly HashSet<string> protectedProcesses =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                "System",
-                "Registry",
-                "Idle",
-                "csrss",
-                "wininit",
-                "services",
-                "lsass",
-                "smss",
-                "winlogon"
+                "System", "Registry", "Idle", "csrss",
+                "wininit", "services", "lsass", "smss", "winlogon"
             };
 
         public MainWindow()
@@ -65,18 +63,66 @@ namespace KnezikCZControlCenter
             ProcessDataGrid.EnableRowVirtualization = true;
             ProcessDataGrid.EnableColumnVirtualization = true;
 
+            StartupDataGrid.EnableRowVirtualization = true;
+            StartupDataGrid.EnableColumnVirtualization = true;
+            StartupDataGrid.SelectionChanged += StartupDataGrid_SelectionChanged;
+
             LoadComputerInfo();
             LoadDiskInfo();
             LoadNetworkInfo();
             LoadTotalRam();
 
             InitializeCounters();
-
             StartMonitoring();
 
             _ = UpdateProcessesAsync();
 
+            Loaded += MainWindow_Loaded;
             Closed += MainWindow_Closed;
+        }
+
+        // NAČTENÍ PO SPUŠTĚNÍ OKNA
+        private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            await CheckForUpdatesAsync();
+            RefreshStartupItems();
+        }
+
+        // KONTROLA AKTUALIZACÍ
+        private async Task CheckForUpdatesAsync()
+        {
+            try
+            {
+                UpdateService updateService = new UpdateService();
+
+                string? latestVersion =
+                    await updateService.CheckForUpdateAsync(CurrentVersion);
+
+                if (string.IsNullOrEmpty(latestVersion) || !IsLoaded)
+                    return;
+
+                MessageBoxResult result = MessageBox.Show(
+                    $"Je dostupná nová verze KnezikCZ Control Center!\n\n" +
+                    $"Nainstalovaná verze: {CurrentVersion}\n" +
+                    $"Nová verze: {latestVersion}\n\n" +
+                    "Chceš otevřít stránku aktualizace?",
+                    "Dostupná aktualizace",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "https://github.com/KnezikCZ/KnezikCZ-Control-Center/releases/latest",
+                        UseShellExecute = true
+                    });
+                }
+            }
+            catch
+            {
+                // Kontrola aktualizací nesmí narušit běh aplikace.
+            }
         }
 
         // INFORMACE O PROCESORU
@@ -142,17 +188,11 @@ namespace KnezikCZControlCenter
                     return;
                 }
 
-                double totalGb =
-                    drive.TotalSize / 1024.0 / 1024.0 / 1024.0;
-
-                double freeGb =
-                    drive.AvailableFreeSpace / 1024.0 / 1024.0 / 1024.0;
-
+                double totalGb = drive.TotalSize / 1024.0 / 1024.0 / 1024.0;
+                double freeGb = drive.AvailableFreeSpace / 1024.0 / 1024.0 / 1024.0;
                 double usedGb = totalGb - freeGb;
 
-                DiskInfo.Text =
-                    $"{drive.Name}  {usedGb:F1} GB využito";
-
+                DiskInfo.Text = $"{drive.Name}  {usedGb:F1} GB využito";
                 DiskDetail.Text =
                     $"Volné místo: {freeGb:F1} GB / Celkem: {totalGb:F1} GB";
             }
@@ -175,8 +215,7 @@ namespace KnezikCZControlCenter
                         adapter.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
                         adapter.NetworkInterfaceType != NetworkInterfaceType.Tunnel &&
                         adapter.GetIPProperties().UnicastAddresses.Any(address =>
-                            address.Address.AddressFamily ==
-                            AddressFamily.InterNetwork));
+                            address.Address.AddressFamily == AddressFamily.InterNetwork));
 
                 if (activeNetworkAdapter == null)
                 {
@@ -190,8 +229,7 @@ namespace KnezikCZControlCenter
                     activeNetworkAdapter.GetIPProperties()
                     .UnicastAddresses
                     .FirstOrDefault(address =>
-                        address.Address.AddressFamily ==
-                        AddressFamily.InterNetwork)?
+                        address.Address.AddressFamily == AddressFamily.InterNetwork)?
                     .Address.ToString() ?? "Neznámá IP";
 
                 NetworkInfo.Text = "Připojeno";
@@ -209,7 +247,6 @@ namespace KnezikCZControlCenter
             {
                 activeNetworkAdapter = null;
                 networkBaselineSet = false;
-
                 NetworkInfo.Text = "Síť není dostupná";
                 NetworkDetail.Text = "Nelze načíst síťový adaptér";
             }
@@ -273,7 +310,6 @@ namespace KnezikCZControlCenter
                     return;
 
                 double usage = Math.Clamp(cpuCounter.NextValue(), 0, 100);
-
                 CpuUsage.Text = $"{usage:F1} %";
 
                 AddHistory(cpuHistory, usage);
@@ -294,10 +330,7 @@ namespace KnezikCZControlCenter
                     return;
 
                 double availableMb = ramCounter.NextValue();
-
-                double totalGb =
-                    totalRamBytes / 1024.0 / 1024.0 / 1024.0;
-
+                double totalGb = totalRamBytes / 1024.0 / 1024.0 / 1024.0;
                 double availableGb = availableMb / 1024.0;
                 double usedGb = Math.Max(0, totalGb - availableGb);
 
@@ -379,7 +412,7 @@ namespace KnezikCZControlCenter
             }
         }
 
-        // NAČTENÍ PROCESŮ NA POZADÍ
+        // NAČTENÍ PROCESŮ
         private async Task UpdateProcessesAsync()
         {
             if (processUpdateRunning)
@@ -398,17 +431,13 @@ namespace KnezikCZControlCenter
                     return;
 
                 ProcessDataGrid.ItemsSource = results;
-
-                ProcessCountInfo.Text =
-                    $"Spuštěných procesů: {results.Count}";
+                ProcessCountInfo.Text = $"Spuštěných procesů: {results.Count}";
             }
             catch (Exception ex)
             {
                 if (IsLoaded)
-                {
                     ProcessCountInfo.Text =
                         "Chyba při načítání procesů: " + ex.Message;
-                }
             }
             finally
             {
@@ -420,9 +449,7 @@ namespace KnezikCZControlCenter
         private List<ProcessInfo> CollectProcesses()
         {
             List<ProcessInfo> results = new();
-
             long currentTimestamp = Stopwatch.GetTimestamp();
-
             Process[] processes = Process.GetProcesses();
 
             try
@@ -435,21 +462,15 @@ namespace KnezikCZControlCenter
 
                         int id = process.Id;
                         string name = process.ProcessName;
-
-                        double memoryMb =
-                            process.WorkingSet64 / 1024.0 / 1024.0;
-
-                        TimeSpan cpuTime =
-                            process.TotalProcessorTime;
-
+                        double memoryMb = process.WorkingSet64 / 1024.0 / 1024.0;
+                        TimeSpan cpuTime = process.TotalProcessorTime;
                         double cpuPercent = 0;
 
-                        if (processCpuHistory.TryGetValue(
-                            id, out var previous))
+                        if (processCpuHistory.TryGetValue(id, out var previous))
                         {
                             double elapsedSeconds =
-                                (currentTimestamp - previous.Timestamp)
-                                / (double)Stopwatch.Frequency;
+                                (currentTimestamp - previous.Timestamp) /
+                                (double)Stopwatch.Frequency;
 
                             if (elapsedSeconds > 0)
                             {
@@ -460,13 +481,13 @@ namespace KnezikCZControlCenter
                                     elapsedSeconds /
                                     Environment.ProcessorCount * 100;
 
-                                cpuPercent = Math.Clamp(
-                                    cpuPercent, 0, 100);
+                                cpuPercent = Math.Clamp(cpuPercent, 0, 100);
                             }
                         }
 
-                        processCpuHistory[id] =
-                            (cpuTime, currentTimestamp);
+                        processCpuHistory[id] = new ProcessCpuSample(
+                            cpuTime,
+                            currentTimestamp);
 
                         results.Add(new ProcessInfo
                         {
@@ -485,13 +506,10 @@ namespace KnezikCZControlCenter
             finally
             {
                 foreach (Process process in processes)
-                {
                     process.Dispose();
-                }
             }
 
-            HashSet<int> runningIds =
-                results.Select(p => p.Id).ToHashSet();
+            HashSet<int> runningIds = results.Select(p => p.Id).ToHashSet();
 
             foreach (int id in processCpuHistory.Keys.ToList())
             {
@@ -499,15 +517,12 @@ namespace KnezikCZControlCenter
                     processCpuHistory.Remove(id);
             }
 
-            return results
-                .OrderByDescending(p => p.MemoryMb)
-                .ToList();
+            return results.OrderByDescending(p => p.MemoryMb).ToList();
         }
 
-        // RUČNÍ OBNOVENÍ
+        // OBNOVENÍ PROCESŮ
         private async void RefreshProcessesButton_Click(
-            object sender,
-            RoutedEventArgs e)
+            object sender, RoutedEventArgs e)
         {
             await UpdateProcessesAsync();
             processUpdateCounter = 0;
@@ -515,8 +530,7 @@ namespace KnezikCZControlCenter
 
         // UKONČENÍ PROCESU
         private async void EndProcessButton_Click(
-            object sender,
-            RoutedEventArgs e)
+            object sender, RoutedEventArgs e)
         {
             if (ProcessDataGrid.SelectedItem is not ProcessInfo selected)
             {
@@ -525,7 +539,6 @@ namespace KnezikCZControlCenter
                     "KnezikCZ Control Center",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
-
                 return;
             }
 
@@ -537,7 +550,6 @@ namespace KnezikCZControlCenter
                     "Chráněný proces",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
-
                 return;
             }
 
@@ -560,8 +572,7 @@ namespace KnezikCZControlCenter
 
                 await Task.Run(() =>
                 {
-                    using Process process =
-                        Process.GetProcessById(selected.Id);
+                    using Process process = Process.GetProcessById(selected.Id);
 
                     if (process.Id == Environment.ProcessId)
                         throw new InvalidOperationException(
@@ -595,10 +606,293 @@ namespace KnezikCZControlCenter
             }
         }
 
+        // ==========================================
+        // SPRÁVCE AUTOMATICKÉHO SPUŠTĚNÍ
+        // ==========================================
+
+        private void RefreshStartupButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            RefreshStartupItems();
+        }
+
+        private void RefreshStartupItems()
+        {
+            try
+            {
+                List<StartupInfo> items = new();
+
+                // Položky aktuálního uživatele
+                using RegistryKey? userRun =
+                    Registry.CurrentUser.OpenSubKey(
+                        @"Software\Microsoft\Windows\CurrentVersion\Run");
+
+                if (userRun != null)
+                {
+                    foreach (string valueName in userRun.GetValueNames())
+                    {
+                        object? value = userRun.GetValue(
+                            valueName, null,
+                            RegistryValueOptions.DoNotExpandEnvironmentNames);
+
+                        if (value == null)
+                            continue;
+
+                        items.Add(new StartupInfo
+                        {
+                            Name = valueName,
+                            Location = value.ToString() ?? "",
+                            Status = "Povoleno",
+                            RegistryValueName = valueName,
+                            IsEnabled = true,
+                            IsUserEntry = true
+                        });
+                    }
+                }
+
+                // Zakázané položky aktuálního uživatele
+                using RegistryKey? disabledRun =
+                    Registry.CurrentUser.OpenSubKey(DisabledStartupPath);
+
+                if (disabledRun != null)
+                {
+                    foreach (string valueName in disabledRun.GetValueNames())
+                    {
+                        object? value = disabledRun.GetValue(
+                            valueName, null,
+                            RegistryValueOptions.DoNotExpandEnvironmentNames);
+
+                        if (value == null)
+                            continue;
+
+                        items.Add(new StartupInfo
+                        {
+                            Name = valueName,
+                            Location = value.ToString() ?? "",
+                            Status = "Zakázáno",
+                            RegistryValueName = valueName,
+                            IsEnabled = false,
+                            IsUserEntry = true
+                        });
+                    }
+                }
+
+                // Systémové položky – pouze pro zobrazení
+                using RegistryKey? systemRun =
+                    Registry.LocalMachine.OpenSubKey(
+                        @"Software\Microsoft\Windows\CurrentVersion\Run");
+
+                if (systemRun != null)
+                {
+                    foreach (string valueName in systemRun.GetValueNames())
+                    {
+                        object? value = systemRun.GetValue(
+                            valueName, null,
+                            RegistryValueOptions.DoNotExpandEnvironmentNames);
+
+                        if (value == null)
+                            continue;
+
+                        items.Add(new StartupInfo
+                        {
+                            Name = valueName,
+                            Location = value.ToString() ?? "",
+                            Status = "Systémové",
+                            RegistryValueName = valueName,
+                            IsEnabled = true,
+                            IsUserEntry = false
+                        });
+                    }
+                }
+
+                StartupDataGrid.ItemsSource = items
+                    .OrderBy(item => item.Name)
+                    .ToList();
+
+                StartupCountInfo.Text =
+                    $"Nalezeno položek: {items.Count}";
+
+                UpdateStartupButtons();
+            }
+            catch (Exception ex)
+            {
+                StartupCountInfo.Text = "Chyba při načítání";
+                MessageBox.Show(
+                    "Nepodařilo se načíst automatické spouštění.\n\n" +
+                    ex.Message,
+                    "Chyba",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private void StartupDataGrid_SelectionChanged(
+            object sender,
+            System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            UpdateStartupButtons();
+        }
+
+        private void UpdateStartupButtons()
+        {
+            if (StartupDataGrid == null ||
+                EnableStartupButton == null ||
+                DisableStartupButton == null)
+                return;
+
+            if (StartupDataGrid.SelectedItem is not StartupInfo selected)
+            {
+                EnableStartupButton.IsEnabled = false;
+                DisableStartupButton.IsEnabled = false;
+                return;
+            }
+
+            EnableStartupButton.IsEnabled =
+                selected.IsUserEntry && !selected.IsEnabled;
+
+            DisableStartupButton.IsEnabled =
+                selected.IsUserEntry && selected.IsEnabled;
+        }
+
+        // ZAKÁZÁNÍ POLOŽKY
+        private void DisableStartupButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            if (StartupDataGrid.SelectedItem is not StartupInfo selected ||
+                !selected.IsUserEntry ||
+                !selected.IsEnabled)
+                return;
+
+            MessageBoxResult result = MessageBox.Show(
+                $"Opravdu chceš zakázat automatické spouštění programu:\n\n" +
+                $"{selected.Name}\n\n" +
+                "Program nebude při příštím přihlášení automaticky spuštěn.",
+                "Zakázat automatické spouštění",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                using RegistryKey? runKey =
+                    Registry.CurrentUser.OpenSubKey(
+                        @"Software\Microsoft\Windows\CurrentVersion\Run",
+                        true);
+
+                if (runKey == null)
+                    throw new InvalidOperationException(
+                        "Nelze otevřít klíč automatického spouštění.");
+
+                object? value = runKey.GetValue(
+                    selected.RegistryValueName, null,
+                    RegistryValueOptions.DoNotExpandEnvironmentNames);
+
+                if (value == null)
+                    throw new InvalidOperationException(
+                        "Položka již neexistuje. Obnov seznam.");
+
+                RegistryValueKind kind =
+                    runKey.GetValueKind(selected.RegistryValueName);
+
+                using RegistryKey disabledKey =
+                    Registry.CurrentUser.CreateSubKey(DisabledStartupPath);
+
+                disabledKey.SetValue(
+                    selected.RegistryValueName, value, kind);
+
+                runKey.DeleteValue(selected.RegistryValueName, false);
+
+                RefreshStartupItems();
+
+                MessageBox.Show(
+                    "Automatické spouštění bylo zakázáno.",
+                    "Hotovo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Položku se nepodařilo zakázat.\n\n" + ex.Message,
+                    "Chyba",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                RefreshStartupItems();
+            }
+        }
+
+        // POVOLENÍ POLOŽKY
+        private void EnableStartupButton_Click(
+            object sender, RoutedEventArgs e)
+        {
+            if (StartupDataGrid.SelectedItem is not StartupInfo selected ||
+                !selected.IsUserEntry ||
+                selected.IsEnabled)
+                return;
+
+            MessageBoxResult result = MessageBox.Show(
+                $"Opravdu chceš znovu povolit automatické spouštění programu:\n\n" +
+                $"{selected.Name}?",
+                "Povolit automatické spouštění",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                using RegistryKey? disabledKey =
+                    Registry.CurrentUser.OpenSubKey(DisabledStartupPath, true);
+
+                if (disabledKey == null)
+                    throw new InvalidOperationException(
+                        "Záloha zakázané položky nebyla nalezena.");
+
+                object? value = disabledKey.GetValue(
+                    selected.RegistryValueName, null,
+                    RegistryValueOptions.DoNotExpandEnvironmentNames);
+
+                if (value == null)
+                    throw new InvalidOperationException(
+                        "Zakázaná položka již neexistuje.");
+
+                RegistryValueKind kind =
+                    disabledKey.GetValueKind(selected.RegistryValueName);
+
+                using RegistryKey runKey =
+                    Registry.CurrentUser.CreateSubKey(
+                        @"Software\Microsoft\Windows\CurrentVersion\Run");
+
+                runKey.SetValue(selected.RegistryValueName, value, kind);
+                disabledKey.DeleteValue(selected.RegistryValueName, false);
+
+                RefreshStartupItems();
+
+                MessageBox.Show(
+                    "Automatické spouštění bylo znovu povoleno.",
+                    "Hotovo",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Položku se nepodařilo povolit.\n\n" + ex.Message,
+                    "Chyba",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                RefreshStartupItems();
+            }
+        }
+
         // HISTORIE
         private static void AddHistory(
-            Queue<double> history,
-            double value)
+            Queue<double> history, double value)
         {
             history.Enqueue(value);
 
@@ -637,16 +931,12 @@ namespace KnezikCZControlCenter
             }
 
             PointCollection points = new();
-
             double[] values = history.ToArray();
 
             for (int i = 0; i < values.Length; i++)
             {
-                double x = i * width /
-                    Math.Max(1, HistoryLength - 1);
-
+                double x = i * width / Math.Max(1, HistoryLength - 1);
                 double y = height - values[i] / 100.0 * height;
-
                 points.Add(new Point(x, y));
             }
 
@@ -696,19 +986,11 @@ namespace KnezikCZControlCenter
 
             maxValue *= 1.2;
 
-            DrawNetworkLine(
-                downloadHistory,
-                Brushes.DeepSkyBlue,
-                width,
-                height,
-                maxValue);
+            DrawNetworkLine(downloadHistory, Brushes.DeepSkyBlue,
+                width, height, maxValue);
 
-            DrawNetworkLine(
-                uploadHistory,
-                Brushes.MediumSeaGreen,
-                width,
-                height,
-                maxValue);
+            DrawNetworkLine(uploadHistory, Brushes.MediumSeaGreen,
+                width, height, maxValue);
         }
 
         private void DrawNetworkLine(
@@ -722,16 +1004,12 @@ namespace KnezikCZControlCenter
                 return;
 
             PointCollection points = new();
-
             double[] values = history.ToArray();
 
             for (int i = 0; i < values.Length; i++)
             {
-                double x = i * width /
-                    Math.Max(1, HistoryLength - 1);
-
+                double x = i * width / Math.Max(1, HistoryLength - 1);
                 double y = height - values[i] / maxValue * height;
-
                 points.Add(new Point(x, y));
             }
 
@@ -745,26 +1023,38 @@ namespace KnezikCZControlCenter
         }
 
         // UKONČENÍ APLIKACE
-        private void MainWindow_Closed(
-            object? sender,
-            EventArgs e)
+        private void MainWindow_Closed(object? sender, EventArgs e)
         {
             updateTimer?.Stop();
-
             cpuCounter?.Dispose();
             ramCounter?.Dispose();
         }
     }
 
-    // DATA PRO TABULKU
+    // DATA PRO HISTORII VÝKONU PROCESŮ
+    public readonly record struct ProcessCpuSample(
+        TimeSpan CpuTime,
+        long Timestamp);
+
+    // DATA PRO TABULKU PROCESŮ
     public class ProcessInfo
     {
         public string Name { get; set; } = "";
-
         public int Id { get; set; }
-
         public double MemoryMb { get; set; }
-
         public double CpuPercent { get; set; }
+    }
+
+    // DATA PRO TABULKU AUTOMATICKÉHO SPUŠTĚNÍ
+    public class StartupInfo
+    {
+        public string Name { get; set; } = "";
+        public string Location { get; set; } = "";
+        public string Status { get; set; } = "";
+
+        public string RegistryValueName { get; set; } = "";
+
+        public bool IsEnabled { get; set; }
+        public bool IsUserEntry { get; set; }
     }
 }
